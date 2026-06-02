@@ -1,0 +1,7 @@
+<Publish>
+  <DisplayName Value="Flexible Sub Buildings" />
+  <ShortDescription Value="Makes external service building extensions available across compatible building types." />
+  <LongDescription>
+Flexible Sub Buildings expands compatibility lists for external building extensions, such as nearby service upgrade buildings, while leaving in-footprint sub-objects unchanged.
+  </LongDescription>
+</Publish>
