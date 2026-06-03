@@ -1,7 +1,50 @@
 <Publish>
-  <DisplayName Value="Flexible Sub Buildings" />
-  <ShortDescription Value="Makes external service building extensions available across compatible building types." />
-  <LongDescription>
-Flexible Sub Buildings expands compatibility lists for external building extensions, such as nearby service upgrade buildings, while leaving in-footprint sub-objects unchanged.
-  </LongDescription>
+	<!--Id must be set in order to update existed mod. it is not required for publishing mod for the first time-->
+	<ModId Value="146263" />
+	<!--Name of the mod to display to players-->
+	<DisplayName Value="Flexible Sub Buildings" />
+	<!--Short description of the mod-->
+	<ShortDescription Value="Makes compatible external service sub-buildings available across assets of the same building type." />
+	<!--Long description of the mod. Single line or multi line. Supports minimal markdown subset-->
+	<!--LongDescription Value="This is a long description" /-->
+	<LongDescription>
+Flexible Sub Buildings expands the list of available external service sub-buildings when placing upgrades for compatible buildings.
+
+For example, when working with an elementary school, the mod allows external sub-buildings from other elementary school assets to appear as available options, instead of only showing the sub-buildings originally attached to that specific asset.
+
+## What It Changes
+
+* Shares compatible external sub-buildings across buildings in the same service category.
+* Keeps compatibility grouped by building type, such as elementary schools with elementary schools.
+* Leaves fixed footprint upgrades and in-building/in-footprint attachments alone.
+
+## Intended Use
+
+This mod is meant for external sub-buildings that can be placed next to or near a main building as a companion asset. It is not intended to make every visual attachment or same-footprint upgrade interchangeable.
+	</LongDescription>
+	<!--Thumbnail-->
+	<Thumbnail Value="Properties/flexible_subbuildings_logo.png" />
+	<!--Screenshot, can be set multiple times-->
+	<Screenshot Value="Properties/screenshot.png" />
+	<!--Tag, can be set multiple times-->
+	<Tag Value="" />
+	<!--Link to the forum post where the mod can be discussed-->
+	<ForumLink Value="https://forum.paradoxplaza.com/forum/threads/flexiblw-subbuildings-mod.1926255/" />
+	<!--Version of the mod-->
+	<ModVersion Value="0.1.0" />
+	<!--Recommended version of the base game to use the mod-->
+	<GameVersion Value="1.5.*" />
+	<!--Dependency for the mod, can be set multiple times-->
+	<Dependency Id="" />
+	<!--Required DLC, can be set multiple times. Supported values are "Landmark Buildings", "San Fransisco Set", "Beach Properties", "Urban Promenades", "Modern Architecture"-->
+	<RequiredDLC Value="" />
+	<!--Change log for new version. Single line or multi line. Supports minimal markdown subset-->
+	<ChangeLog>
+* Initial release.
+	</ChangeLog>
+	<!--External link, can be set multiple times. supported types are "discord", "github", "youtube", "twitch", "x", "paypal", "patreon", "buymeacoffee", "kofi", "crowdin", "gitlab", "gofundme"-->
+	<ExternalLink Type="github" Url="https://github.com/ruzbeh0/FlexibleSubBuildings" />
+	<ExternalLink Type="discord" Url="https://discord.com/channels//1024242828114673724/1511389051259719952" />
+	<ExternalLink Type="paypal" Url="https://www.paypal.com/paypalme/ruzbeh0" />
+	<ExternalLink Type="kofi" Url="https://ko-fi.com/ruzbeh0" />
 </Publish>

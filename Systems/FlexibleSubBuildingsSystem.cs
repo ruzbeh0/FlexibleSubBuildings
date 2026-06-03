@@ -157,6 +157,11 @@ namespace FlexibleSubBuildings.Systems
 
         private void LogUpgradeDecision(Entity upgrade, ServiceUpgradeData serviceUpgradeData, string action, string reason, HashSet<string> targetCategories, int allowedBuildingCount, int addedParents)
         {
+            if (Mod.Settings?.DetailedLogging != true)
+            {
+                return;
+            }
+
             string categories = targetCategories == null || targetCategories.Count == 0
                 ? "-"
                 : string.Join(",", targetCategories);
@@ -206,6 +211,11 @@ namespace FlexibleSubBuildings.Systems
                 foreach (Entity building in buildings)
                 {
                     if (EntityManager.HasComponent<ServiceUpgradeData>(building))
+                    {
+                        continue;
+                    }
+
+                    if (IsIgnoredBuilding(building))
                     {
                         continue;
                     }
@@ -309,15 +319,13 @@ namespace FlexibleSubBuildings.Systems
 
             if (EntityManager.HasComponent<PoliceStationData>(building))
             {
-                PoliceStationData data = EntityManager.GetComponentData<PoliceStationData>(building);
-                category = $"PoliceStation:{data.m_PurposeMask}";
+                category = "PoliceStation";
                 return true;
             }
 
             if (EntityManager.HasComponent<HospitalData>(building))
             {
-                HospitalData data = EntityManager.GetComponentData<HospitalData>(building);
-                category = $"Hospital:{data.m_TreatDiseases}:{data.m_TreatInjuries}";
+                category = "Hospital";
                 return true;
             }
 
@@ -329,15 +337,13 @@ namespace FlexibleSubBuildings.Systems
 
             if (EntityManager.HasComponent<DeathcareFacilityData>(building))
             {
-                DeathcareFacilityData data = EntityManager.GetComponentData<DeathcareFacilityData>(building);
-                category = $"DeathcareFacility:{data.m_LongTermStorage}";
+                category = "DeathcareFacility";
                 return true;
             }
 
             if (EntityManager.HasComponent<GarbageFacilityData>(building))
             {
-                GarbageFacilityData data = EntityManager.GetComponentData<GarbageFacilityData>(building);
-                category = $"GarbageFacility:{data.m_IndustrialWasteOnly}:{data.m_LongTermStorage}";
+                category = "GarbageFacility";
                 return true;
             }
 
@@ -349,8 +355,7 @@ namespace FlexibleSubBuildings.Systems
 
             if (EntityManager.HasComponent<WaterPumpingStationData>(building))
             {
-                WaterPumpingStationData data = EntityManager.GetComponentData<WaterPumpingStationData>(building);
-                category = $"WaterPumpingStation:{data.m_Types}";
+                category = "WaterPumpingStation";
                 return true;
             }
 
@@ -369,7 +374,7 @@ namespace FlexibleSubBuildings.Systems
             if (EntityManager.HasComponent<TransportDepotData>(building))
             {
                 TransportDepotData data = EntityManager.GetComponentData<TransportDepotData>(building);
-                category = $"TransportDepot:{data.m_TransportType}:{data.m_SizeClass}:{data.m_DispatchCenter}";
+                category = $"TransportDepot:{data.m_TransportType}";
                 return true;
             }
 
@@ -399,8 +404,7 @@ namespace FlexibleSubBuildings.Systems
 
             if (EntityManager.HasComponent<MaintenanceDepotData>(building))
             {
-                MaintenanceDepotData data = EntityManager.GetComponentData<MaintenanceDepotData>(building);
-                category = $"MaintenanceDepot:{data.m_MaintenanceType}";
+                category = "MaintenanceDepot";
                 return true;
             }
 
@@ -441,21 +445,14 @@ namespace FlexibleSubBuildings.Systems
                 return true;
             }
 
-            if (EntityManager.HasComponent<SpawnableBuildingData>(building))
-            {
-                SpawnableBuildingData data = EntityManager.GetComponentData<SpawnableBuildingData>(building);
-                category = $"SpawnableBuilding:{data.m_ZonePrefab.Index}:{data.m_Level}";
-                return true;
-            }
-
-            if (EntityManager.HasComponent<SignatureBuildingData>(building))
-            {
-                category = GetSignatureBuildingCategory(building);
-                return true;
-            }
-
             category = null;
             return false;
+        }
+
+        private bool IsIgnoredBuilding(Entity building)
+        {
+            return EntityManager.HasComponent<SpawnableBuildingData>(building) ||
+                EntityManager.HasComponent<SignatureBuildingData>(building);
         }
 
         private string GetPowerPlantCategory(Entity building)
@@ -481,35 +478,6 @@ namespace FlexibleSubBuildings.Systems
             }
 
             return "TransportStation";
-        }
-
-        private string GetSignatureBuildingCategory(Entity building)
-        {
-            if (EntityManager.HasComponent<CommercialCompanyData>(building))
-            {
-                return "SignatureBuilding:Commercial";
-            }
-
-            if (EntityManager.HasComponent<IndustrialCompanyData>(building))
-            {
-                return "SignatureBuilding:Industrial";
-            }
-
-            if (EntityManager.HasComponent<OfficeBuilding>(building))
-            {
-                return "SignatureBuilding:Office";
-            }
-
-            if (EntityManager.HasComponent<BuildingPropertyData>(building))
-            {
-                BuildingPropertyData data = EntityManager.GetComponentData<BuildingPropertyData>(building);
-                if (data.m_ResidentialProperties > 0)
-                {
-                    return "SignatureBuilding:Residential";
-                }
-            }
-
-            return "SignatureBuilding";
         }
 
         private void AddTagIfPresent<T>(Entity building, List<string> tags, string tag) where T : unmanaged, IComponentData
