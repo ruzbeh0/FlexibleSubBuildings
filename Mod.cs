@@ -23,7 +23,7 @@ namespace FlexibleSubBuildings
             GameManager.instance.localizationManager.AddSource("en-US", new LocaleEN(Settings));
             AssetDatabase.global.LoadSettings(Id, Settings, new Setting(this));
 
-            updateSystem.UpdateAfter<FlexibleSubBuildingsSystem>(SystemUpdatePhase.PrefabReferences);
+            updateSystem.UpdateAfter<FlexibleSubBuildingsSystem>(SystemUpdatePhase.PrefabUpdate);
         }
 
         public void OnDispose()

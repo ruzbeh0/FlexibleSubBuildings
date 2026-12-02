@@ -30,6 +30,7 @@
 
 	<ItemGroup>
 		<Compile Remove="FlexibleSubBuildings\**\*.cs" />
+		<Compile Remove="tests\**\*.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

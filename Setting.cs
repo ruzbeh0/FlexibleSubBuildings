@@ -32,11 +32,8 @@ namespace FlexibleSubBuildings
             base.Apply();
 
             World world = World.DefaultGameObjectInjectionWorld;
-            FlexibleSubBuildingsSystem system = world?.GetExistingSystemManaged<FlexibleSubBuildingsSystem>();
-            if (system != null)
-            {
-                system.Enabled = true;
-            }
+            if (world != null && world.IsCreated)
+                world.GetExistingSystemManaged<FlexibleSubBuildingsSystem>()?.RequestRefresh();
         }
 
         [SettingsUISection(GeneralSection, LoggingGroup)]

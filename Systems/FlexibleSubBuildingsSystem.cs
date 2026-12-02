@@ -1,4 +1,6 @@
+using Colossal.Serialization.Entities;
 using Game;
+using Game.Common;
 using Game.Prefabs;
 using System;
 using System.Collections.Generic;
@@ -11,7 +13,16 @@ namespace FlexibleSubBuildings.Systems
     {
         private EntityQuery _buildingPrefabQuery;
         private EntityQuery _serviceUpgradeQuery;
+        private EntityQuery _buildingMenuQuery;
         private PrefabSystem _prefabSystem;
+        private ComponentType[] _buildingChanges;
+        private ComponentType[] _upgradeChanges;
+        private ComponentType[] _menuChanges;
+        private bool _loaded;
+        private bool _refreshRequested = true;
+        private int _lastBuildingCount = -1;
+        private int _lastUpgradeCount = -1;
+        private int _lastMenuCount = -1;
 
         protected override void OnCreate()
         {
@@ -23,18 +34,29 @@ namespace FlexibleSubBuildings.Systems
             {
                 All = new[]
                 {
-                    ComponentType.ReadOnly<BuildingData>()
-                }
+                    ComponentType.ReadOnly<BuildingData>(),
+                    ComponentType.ReadOnly<PrefabData>()
+                },
+                None = new[] { ComponentType.ReadOnly<Deleted>() }
             });
 
             _serviceUpgradeQuery = GetEntityQuery(new EntityQueryDesc
             {
                 All = new[]
                 {
-                    ComponentType.ReadWrite<ServiceUpgradeData>(),
-                    ComponentType.ReadWrite<ServiceUpgradeBuilding>()
-                }
+                    ComponentType.ReadOnly<ServiceUpgradeData>(),
+                    ComponentType.ReadWrite<ServiceUpgradeBuilding>(),
+                    ComponentType.ReadOnly<PrefabData>()
+                },
+                None = new[] { ComponentType.ReadOnly<Deleted>() }
             });
+
+            _buildingMenuQuery = GetEntityQuery(ComponentType.ReadOnly<BuildingData>(),
+                ComponentType.ReadOnly<PrefabData>(), ComponentType.ReadOnly<BuildingUpgradeElement>(),
+                ComponentType.Exclude<Deleted>());
+            _buildingChanges = new[] { ComponentType.ReadOnly<BuildingData>() };
+            _upgradeChanges = new[] { ComponentType.ReadOnly<ServiceUpgradeData>(), ComponentType.ReadWrite<ServiceUpgradeBuilding>() };
+            _menuChanges = new[] { ComponentType.ReadOnly<BuildingUpgradeElement>() };
 
             RequireForUpdate(_buildingPrefabQuery);
             RequireForUpdate(_serviceUpgradeQuery);
@@ -42,8 +64,29 @@ namespace FlexibleSubBuildings.Systems
 
         protected override void OnUpdate()
         {
+            if (!_loaded)
+                return;
+
+            int buildingCount = _buildingPrefabQuery.CalculateEntityCount();
+            int upgradeCount = _serviceUpgradeQuery.CalculateEntityCount();
+            int menuCount = _buildingMenuQuery.CalculateEntityCount();
+            if (!_refreshRequested && buildingCount == _lastBuildingCount &&
+                upgradeCount == _lastUpgradeCount && menuCount == _lastMenuCount &&
+                !HasChanged(_buildingPrefabQuery, _buildingChanges) &&
+                !HasChanged(_serviceUpgradeQuery, _upgradeChanges) &&
+                !HasChanged(_buildingMenuQuery, _menuChanges))
+                return;
+
             Dictionary<Entity, string> buildingCategories = BuildBuildingCategoryMap();
             Dictionary<string, List<Entity>> buildingsByCategory = GroupBuildings(buildingCategories);
+
+            // Adding a buffer is structural and invalidates ALL borrowed buffer
+            // handles. Prepare parents before borrowing any upgrade's parent buffer.
+            foreach (Entity building in buildingCategories.Keys)
+            {
+                if (!EntityManager.HasBuffer<BuildingUpgradeElement>(building))
+                    EntityManager.AddBuffer<BuildingUpgradeElement>(building);
+            }
 
             int touchedUpgrades = 0;
             int skippedFixedFootprintUpgrades = 0;
@@ -115,7 +158,44 @@ namespace FlexibleSubBuildings.Systems
             }
 
             Mod.Log.Info($"Flexible Sub Buildings expanded {touchedUpgrades} external sub-building upgrades; skipped {skippedFixedFootprintUpgrades} fixed-footprint upgrades and {skippedUncategorizedUpgrades} uncategorized upgrades; added {addedUpgradeParents} upgrade parent links and {addedBuildingEntries} building menu links.");
-            Enabled = false;
+            _lastBuildingCount = buildingCount;
+            _lastUpgradeCount = upgradeCount;
+            _lastMenuCount = _buildingMenuQuery.CalculateEntityCount();
+            _refreshRequested = false;
+        }
+
+        public void RequestRefresh()
+        {
+            _refreshRequested = true;
+        }
+
+        protected override void OnGamePreload(Purpose purpose, GameMode mode)
+        {
+            base.OnGamePreload(purpose, mode);
+            _loaded = false;
+            _lastBuildingCount = _lastUpgradeCount = _lastMenuCount = -1;
+            RequestRefresh();
+        }
+
+        protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
+        {
+            base.OnGameLoadingComplete(purpose, mode);
+            _loaded = mode.IsGameOrEditor();
+            RequestRefresh();
+        }
+
+        private static bool HasChanged(EntityQuery query, ComponentType[] types)
+        {
+            query.SetChangedVersionFilter(types);
+            try
+            {
+                return !query.IsEmpty;
+            }
+            finally
+            {
+                // The expansion pass needs all parents/upgrades, not only changed chunks.
+                query.ResetFilter();
+            }
         }
 
         private bool IsFlexibleSubBuilding(Entity upgrade, ServiceUpgradeData serviceUpgradeData, out string reason)
@@ -124,6 +204,15 @@ namespace FlexibleSubBuildings.Systems
             {
                 reason = "no placement distance";
                 return false;
+            }
+
+            // Internal extensions remain fixed even if they also carry building
+            // or placeable data. Check this restriction before those broad tags.
+            if (EntityManager.HasComponent<BuildingExtensionData>(upgrade))
+            {
+                BuildingExtensionData extensionData = EntityManager.GetComponentData<BuildingExtensionData>(upgrade);
+                reason = extensionData.m_External ? "external building extension with placement distance" : "internal building extension";
+                return extensionData.m_External;
             }
 
             if (EntityManager.HasComponent<BuildingData>(upgrade))
@@ -136,19 +225,6 @@ namespace FlexibleSubBuildings.Systems
             {
                 reason = "placeable object upgrade with placement distance";
                 return true;
-            }
-
-            if (EntityManager.HasComponent<BuildingExtensionData>(upgrade))
-            {
-                BuildingExtensionData extensionData = EntityManager.GetComponentData<BuildingExtensionData>(upgrade);
-                if (extensionData.m_External)
-                {
-                    reason = "external building extension with placement distance";
-                    return true;
-                }
-
-                reason = "internal building extension";
-                return false;
             }
 
             reason = "not a building/placeable/external extension upgrade";
@@ -266,16 +342,7 @@ namespace FlexibleSubBuildings.Systems
 
         private bool EnsureBuildingUpgrade(Entity building, Entity upgrade)
         {
-            DynamicBuffer<BuildingUpgradeElement> upgrades;
-
-            if (EntityManager.HasBuffer<BuildingUpgradeElement>(building))
-            {
-                upgrades = EntityManager.GetBuffer<BuildingUpgradeElement>(building);
-            }
-            else
-            {
-                upgrades = EntityManager.AddBuffer<BuildingUpgradeElement>(building);
-            }
+            DynamicBuffer<BuildingUpgradeElement> upgrades = EntityManager.GetBuffer<BuildingUpgradeElement>(building);
 
             for (int i = 0; i < upgrades.Length; i++)
             {

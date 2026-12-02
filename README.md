@@ -21,8 +21,8 @@ Flexible Sub Buildings expands upgrade options for external service sub-building
 ## Mod metadata
 
 - **Mod ID:** 146263
-- **Current version:** 0.2
-- **Game version target:** 1.6.*
+- **Current version:** 0.2.1
+- **Game version target:** 1.7.*
 - **Forum:** [Flexible Sub Buildings](https://forum.paradoxplaza.com/forum/threads/flexiblw-subbuildings-mod.1926255/)
 - **GitHub:** [github.com/ruzbeh0/FlexibleSubBuildings](https://github.com/ruzbeh0/FlexibleSubBuildings)
 - **Discord:** [Channel link](https://discord.com/channels//1024242828114673724/1511389051259719952)
